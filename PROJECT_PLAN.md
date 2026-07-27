@@ -75,12 +75,20 @@ The product makes Austin municipal decision-making easier to follow by convertin
 
 As of 2026-07-27:
 
-- The repository contains `BUSINESS_OVERVIEW.md` and this project plan.
-- No backend, frontend, database schema, ingestion pipeline, infrastructure code, tests, or CI/CD implementation has been completed.
+- The repository contains the business/project documentation, a containerized
+  FastAPI and administrative CLI scaffold, a statically exportable Next.js
+  scaffold, and a Docker Compose PostgreSQL/pgvector development environment.
+- Development and production image targets build successfully. The local
+  database, API, and web services pass Compose health checks; pgvector 0.8.5 is
+  enabled; and the initial backend/frontend tests pass.
+- No canonical application schema, source ingestion pipeline, retrieval,
+  generation integration, Terraform, or CI/CD implementation has been completed.
 - The business intent and MVP boundaries are documented.
 - The initial corpus, domains, evidence hierarchy, technology stack, cloud direction, and baseline models are accepted decisions.
-- The repository/local project rename remains unverified and must not be marked done without inspecting both the local directory and Git remote.
-- All implementation milestones remain unstarted.
+- The local directory and Git remote use `ATX-City-Updates-Assistant`; no rename
+  remains necessary.
+- Milestone 0 is in progress. All source, RAG, infrastructure, and deployment
+  milestones remain unstarted.
 
 This section must be corrected whenever repository inspection shows that it is stale.
 
@@ -158,7 +166,20 @@ Draft agendas are retained only when needed for provenance or change analysis an
 
 - AWS as the primary cloud.
 - Terraform for infrastructure as code.
-- Docker for reproducible API and ingestion workloads.
+- Docker is the required execution boundary for local development, CI validation,
+  and AWS deployment.
+- Docker Compose is the supported local-development environment for PostgreSQL
+  with pgvector, the FastAPI API, the Next.js application, and administrative
+  ingestion commands.
+- Multi-stage Dockerfiles must expose separate development and production
+  targets. Development targets may use source mounts and hot reload; production
+  targets must use immutable copied artifacts, non-root processes, health checks,
+  and no development dependencies or bind mounts.
+- The backend production image is the shared deployable artifact for both the
+  API and ingestion worker, with the runtime command selected by Lambda or
+  Fargate configuration.
+- The frontend production image is used for container validation; its static
+  export is the artifact published to S3 and CloudFront.
 - GitHub Actions for CI/CD once the GitHub repository is verified.
 - Amazon S3 for immutable source snapshots, selected parser fixtures, and static web assets.
 - CloudFront for web delivery.
@@ -238,6 +259,9 @@ Austin archive and meeting pages
 - RDS is not publicly exposed.
 - Secrets are loaded at runtime and never placed in images, Terraform state values committed to Git, logs, or frontend bundles.
 - CloudWatch receives JSON logs with request/run IDs and no raw IP address or full prompt by default.
+- CI builds production image targets once, scans and tests those images, tags
+  them with the Git commit, and promotes the same immutable backend image to ECR
+  for Lambda/Fargate. Deployment must not rebuild application code.
 
 The initial topology optimizes for an early operating budget below $100/month, not high availability. Before public promotion, validate actual RDS, NAT/network, model inference, storage, and logging costs. If projected cost exceeds the target, record and approve a topology change rather than silently weakening security.
 
@@ -487,6 +511,25 @@ make rollback ENV=...      Restore the documented prior application release
 
 Until a command exists and is tested, label it `planned` in `README.md`; do not present it as operational.
 
+### Container conventions
+
+- `compose.yaml` is the canonical local orchestration definition.
+- Local developers should need only Docker Engine, Docker Compose, Git, and a
+  copied `.env.example`; host Python, Node, or PostgreSQL installations are
+  optional.
+- Base-image tags and application dependencies must be locked before Milestone 0
+  exits. Automated dependency updates require the same build and test gates.
+- Images must include OCI source/revision metadata once CI is implemented.
+- Production containers run without root privileges, expose an explicit health
+  endpoint, write logs to stdout/stderr, accept configuration through the
+  environment or AWS secret references, and keep writable state outside the
+  container filesystem.
+- Compose volumes may preserve local database and package-cache state. Production
+  persistence belongs only in RDS and S3.
+- The local Compose topology should resemble production service boundaries, but
+  must not emulate AWS services when a simple adapter or local configuration is
+  sufficient.
+
 ### Environment variables
 
 Maintain `.env.example` with safe placeholders and descriptions. Expected categories:
@@ -544,8 +587,9 @@ No milestone is `Done` unless its verification evidence appears in the progress 
 - [x] Durable source-of-truth project plan exists.
 - [x] Initial corpus, domains, evidence hierarchy, stack, cloud, and model decisions are recorded.
 - [ ] Repository and Git remote identity are inspected; rename is completed or explicitly declared unnecessary.
-- [ ] Initial repository structure and root command interface are implemented.
-- [ ] Local PostgreSQL/pgvector development environment is reproducible.
+- [x] Initial repository structure and root command interface are implemented.
+- [x] Dockerfiles and Docker Compose establish the local and deployment container contract.
+- [x] Local PostgreSQL/pgvector development environment is reproducible and verified by a full Compose startup.
 - [ ] Dependency locking, linting, typing, unit-test, and CI conventions are operational.
 - [ ] `.env.example`, secret-handling rules, and local setup documentation are verified.
 
@@ -677,9 +721,12 @@ No milestone is `Done` unless its verification evidence appears in the progress 
 
 ### Now
 
-- [ ] Verify repository/Git remote naming and resolve the rename item.
-- [ ] Scaffold the planned repository layout and root command contract.
-- [ ] Establish locked dependencies, local pgvector, linting, typing, tests, and CI.
+- [x] Verify repository/Git remote naming and resolve the rename item.
+- [x] Scaffold the planned repository layout and root command contract.
+- [x] Generate the frontend dependency lockfile and verify a zero-vulnerability npm audit.
+- [ ] Generate and commit the backend dependency lockfile.
+- [x] Verify full Docker Compose startup, service health checks, pgvector, tests, linting, typing, and production image builds.
+- [ ] Establish CI checks for the same immutable production container targets.
 - [ ] Implement the representative source discovery and parsing spike.
 - [ ] Create the initial source fixtures and coverage report.
 
@@ -720,4 +767,4 @@ Before ending a material work session:
 |---|---|---|
 | 2026-07-25 | Created the initial project plan and business overview. | Established durable planning requirements and initial MVP scope. |
 | 2026-07-27 | Replaced the provisional plan with the comprehensive architecture and delivery source of truth. | Recorded the selected corpus, evidence hierarchy, stack, AWS topology, models, interfaces, data contracts, milestones, tests, risks, environment conventions, and handoff protocol. Application implementation remains unstarted. |
-
+| 2026-07-27 | Added and validated the initial backend/frontend scaffold and container contract. | Built development and production images; started the Compose stack; verified API and web health, pgvector 0.8.5, backend and frontend tests, static frontend build, Ruff, mypy, TypeScript, and a zero-vulnerability npm audit. Containers were stopped without deleting the local database volume. |
